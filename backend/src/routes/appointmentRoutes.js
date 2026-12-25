@@ -2,10 +2,12 @@
 const express = require("express");
 const router = express.Router();
 
+const { body } = require("express-validator");
+
 const {
     bookAppointment,
     getMyAppointments,
-    cancelAppointment ,
+    cancelAppointment,
     getDoctorAppointments,
     updateAppointmentStatus,
     getAllAppointments,
@@ -14,16 +16,48 @@ const {
 } = require("../controllers/appointmentController");
 
 const { protect, authorize } = require("../middleware/auth");
+const validate = require("../middleware/validate");
 
-// Patient books an appointment
+// Appointment Booking Validation
+const appointmentValidation = [
+    body("doctor")
+        .trim()
+        .notEmpty()
+        .withMessage("Doctor ID is required")
+        .isMongoId()
+        .withMessage("Invalid Doctor ID"),
+
+    body("appointmentDate")
+        .notEmpty()
+        .withMessage("Appointment date is required")
+        .isISO8601()
+        .withMessage("Invalid appointment date"),
+
+    body("appointmentTime")
+        .trim()
+        .notEmpty()
+        .withMessage("Appointment time is required"),
+
+    body("reason")
+        .trim()
+        .notEmpty()
+        .withMessage("Appointment reason is required")
+];
+
+// Patient routes
 router.post(
     "/",
     protect,
     authorize("patient"),
+    appointmentValidation,
+    validate,
     bookAppointment
 );
 
-// Patient views their appointments
+router.get("/", (req, res) => {
+    res.status(404).json({ success: false, message: "Route not found" });
+});
+
 router.get(
     "/my",
     protect,
@@ -31,7 +65,6 @@ router.get(
     getMyAppointments
 );
 
-// Patient cancels an appointment
 router.patch(
     "/:id/cancel",
     protect,
@@ -39,13 +72,14 @@ router.patch(
     cancelAppointment
 );
 
+// Doctor routes
 router.get(
     "/doctor",
     protect,
     authorize("doctor"),
     getDoctorAppointments
 );
-// Doctor updates appointment status
+
 router.patch(
     "/:id/status",
     protect,
