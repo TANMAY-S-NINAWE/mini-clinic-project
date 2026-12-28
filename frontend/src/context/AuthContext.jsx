@@ -8,40 +8,8 @@ import {
 
 export const AuthContext = createContext(null);
 
-const REGISTERED_USERS_KEY = 'carepulse_registered_patients';
+// const REGISTERED_USERS_KEY = 'carepulse_registered_patients';
 
-const DEMO_PROFILES = {
-  admin: {
-    id: 'admin-1',
-    fullName: 'Clara Sterling',
-    email: 'admin@carepulse.clinic',
-    role: 'admin',
-    title: 'Clinic Operations Lead',
-    avatarColor: '#2563EB',
-  },
-  doctor: {
-    id: 'doc-1',
-    doctorId: 'doc-1',
-    fullName: 'Dr. Elena Rostova',
-    email: 'elena.rostova@carepulse.clinic',
-    role: 'doctor',
-    department: 'Cardiology',
-    specialization: 'Interventional Cardiology',
-    avatarColor: '#0F766E',
-  },
-  patient: {
-    id: 'pat-1',
-    patientId: 'pat-1',
-    fullName: 'Sophia Martinez',
-    email: 'sophia.martinez@example.com',
-    role: 'patient',
-    phone: '+1 (555) 901-2341',
-    dob: '1992-04-18',
-    gender: 'Female',
-    address: '412 Maplewood Ave, Suite 3B, Austin, TX 78701',
-    avatarColor: '#2563EB',
-  },
-};
 
 export const getRoleDashboardPath = (role) => {
   switch (role) {
@@ -118,97 +86,51 @@ export const AuthProvider = ({ children }) => {
     hydrate();
   }, [clearSession]);
 
-  const login = useCallback(
-    async ({ email, password, rememberMe = true }) => {
-      if (!USE_MOCK_API) {
-        const response = await authAPI.login({ email, password });
-        const { user: apiUser, token: apiToken } = response.data;
-        persistSession(apiUser, apiToken, rememberMe);
-        return apiUser;
-      }
+  
+const login = useCallback(
+  async ({ email, password, rememberMe = true }) => {
+    const response = await authAPI.login({
+      email: email.trim().toLowerCase(),
+      password,
+    });
 
-      // Mock mode: authenticate self-registered patient accounts stored locally
-      await new Promise((res) => setTimeout(res, 450));
-      const normalizedEmail = String(email).trim().toLowerCase();
-      const registeredRaw = localStorage.getItem(REGISTERED_USERS_KEY);
-      const registeredList = registeredRaw ? JSON.parse(registeredRaw) : [];
+    const { user: apiUser, token: apiToken } = response.data;
 
-      const matched = registeredList.find(
-        (u) => u.email.toLowerCase() === normalizedEmail && u.passwordCheck === btoa(password)
-      );
+    if (!apiUser || !apiToken) {
+      throw new Error('Invalid login response from server.');
+    }
 
-      if (!matched) {
-        throw new Error(
-          'Account not found or invalid credentials. Register a new patient account or select a Demo Role Preview below.'
-        );
-      }
+    persistSession(apiUser, apiToken, rememberMe);
 
-      const { passwordCheck: _omit, ...safeUser } = matched;
-      persistSession(safeUser, `demo-session-${safeUser.role}-${Date.now()}`, rememberMe);
-      return safeUser;
-    },
-    [persistSession]
-  );
+    return apiUser;
+  },
+  [persistSession]
+);
 
-  const register = useCallback(
-    async (formValues) => {
-      if (!USE_MOCK_API) {
-        const response = await authAPI.register(formValues);
-        const { user: apiUser, token: apiToken } = response.data;
-        persistSession(apiUser, apiToken, true);
-        return apiUser;
-      }
 
-      await new Promise((res) => setTimeout(res, 500));
-      const registeredRaw = localStorage.getItem(REGISTERED_USERS_KEY);
-      const registeredList = registeredRaw ? JSON.parse(registeredRaw) : [];
-      const normalizedEmail = formValues.email.trim().toLowerCase();
+const register = useCallback(
+  async (formValues) => {
+    const response = await authAPI.register({
+      name: formValues.fullName.trim(),
+      email: formValues.email.trim().toLowerCase(),
+      password: formValues.password,
+    });
 
-      if (registeredList.some((u) => u.email.toLowerCase() === normalizedEmail)) {
-        throw new Error('An account with this email already exists.');
-      }
+    const { user: apiUser, token: apiToken } = response.data;
 
-      const newPatientId = `pat-${Date.now().toString().slice(-5)}`;
-      const newPatientUser = {
-        id: newPatientId,
-        patientId: newPatientId,
-        fullName: formValues.fullName.trim(),
-        email: normalizedEmail,
-        phone: formValues.phone.trim(),
-        dob: formValues.dob,
-        gender: formValues.gender,
-        address: formValues.address.trim(),
-        role: 'patient',
-        registeredAt: new Date().toISOString().slice(0, 10),
-        avatarColor: '#2563EB',
-      };
+    if (!apiUser || !apiToken) {
+      throw new Error('Invalid registration response from server.');
+    }
 
-      const storedRecord = {
-        ...newPatientUser,
-        passwordCheck: btoa(formValues.password),
-      };
+    persistSession(apiUser, apiToken, true);
 
-      localStorage.setItem(
-        REGISTERED_USERS_KEY,
-        JSON.stringify([...registeredList, storedRecord])
-      );
+    return apiUser;
+  },
+  [persistSession]
+);
 
-      persistSession(newPatientUser, `demo-session-patient-${Date.now()}`, true);
-      return newPatientUser;
-    },
-    [persistSession]
-  );
 
-  const loginAsDemoRole = useCallback(
-    async (role, rememberMe = true) => {
-      await new Promise((res) => setTimeout(res, 300));
-      const profile = DEMO_PROFILES[role];
-      if (!profile) throw new Error('Invalid demo role selected.');
-      persistSession(profile, `demo-session-${role}-${Date.now()}`, rememberMe);
-      return profile;
-    },
-    [persistSession]
-  );
+ 
 
   const updateCurrentUser = useCallback(
     (updates) => {
@@ -239,7 +161,6 @@ export const AuthProvider = ({ children }) => {
         authLoading,
         login,
         register,
-        loginAsDemoRole,
         updateCurrentUser,
         logout,
       }}

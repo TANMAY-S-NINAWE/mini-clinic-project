@@ -4,7 +4,13 @@ const router = express.Router();
 
 const { body } = require("express-validator");
 
-const { register, login } = require("../controllers/authController");
+const {
+    register,
+    login,
+    getMe
+} = require("../controllers/authController");
+
+const { protect } = require("../middleware/auth");
 const validate = require("../middleware/validate");
 
 // Registration Validation
@@ -21,18 +27,9 @@ const registerValidation = [
 
     body("password")
         .isLength({ min: 6 })
-        .withMessage("Password must be at least 6 characters long"),
-
-    body("role")
-        .optional()
-        .isIn(["patient", "doctor"])
-        .withMessage("Role must be patient or doctor")
+        .withMessage("Password must be at least 6 characters long")
 ];
 
-// Register
-router.post("/register", registerValidation, validate, register);
-
-// Login (unchanged)
 // Login Validation
 const loginValidation = [
     body("email")
@@ -45,7 +42,9 @@ const loginValidation = [
         .withMessage("Password is required")
 ];
 
-// Login
+// Authentication Routes
+router.post("/register", registerValidation, validate, register);
 router.post("/login", loginValidation, validate, login);
+router.get("/me", protect, getMe);
 
 module.exports = router;

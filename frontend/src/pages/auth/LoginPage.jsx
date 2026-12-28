@@ -7,7 +7,7 @@ import { useClinic } from '../../context/ClinicContext.jsx';
 import { validateLoginForm } from '../../utils/validators.js';
 
 const LoginPage = () => {
-  const { isAuthenticated, user, login, loginAsDemoRole } = useAuth();
+  const { isAuthenticated, user, login } = useAuth();
   const { showToast } = useClinic();
   const navigate = useNavigate();
 
@@ -56,23 +56,7 @@ const LoginPage = () => {
     }
   };
 
-  const handleDemoLogin = async (role) => {
-    setSubmitting(true);
-    setApiError('');
-    try {
-      const demoUser = await loginAsDemoRole(role, rememberMe);
-      showToast({
-        title: 'Demo Session Active',
-        message: `Signed in to ${role.toUpperCase()} portal as ${demoUser.fullName}.`,
-        type: 'info',
-      });
-      navigate(getRoleDashboardPath(demoUser.role), { replace: true });
-    } catch (err) {
-      setApiError(err?.message || 'Unable to open demo portal.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+
 
   return (
     <div className="cp-auth-page d-flex align-items-center py-4 px-3">
@@ -205,54 +189,7 @@ const LoginPage = () => {
                 </Link>
               </div>
 
-              <div className="p-3 rounded-3 border bg-light">
-                <div className="d-flex align-items-center justify-content-between mb-2">
-                  <span className="fw-bold text-uppercase" style={{ fontSize: '0.72rem', color: '#475569', letterSpacing: '0.05em' }}>
-                    Interactive Demo Role Preview
-                  </span>
-                  <span className="badge text-bg-secondary bg-opacity-75" style={{ fontSize: '0.68rem' }}>
-                    No credentials exposed
-                  </span>
-                </div>
-                <p className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>
-                  Preview each role dashboard directly. Production authorization is always enforced on the backend API.
-                </p>
-                <div className="row g-2">
-                  <div className="col-sm-4">
-                    <button
-                      type="button"
-                      className="btn btn-cp-outline btn-sm w-100 py-2"
-                      onClick={() => handleDemoLogin('admin')}
-                      disabled={submitting}
-                    >
-                      <i className="bi bi-shield-lock text-primary me-1" />
-                      Admin
-                    </button>
-                  </div>
-                  <div className="col-sm-4">
-                    <button
-                      type="button"
-                      className="btn btn-cp-outline btn-sm w-100 py-2"
-                      onClick={() => handleDemoLogin('doctor')}
-                      disabled={submitting}
-                    >
-                      <i className="bi bi-heart-pulse text-success me-1" />
-                      Doctor
-                    </button>
-                  </div>
-                  <div className="col-sm-4">
-                    <button
-                      type="button"
-                      className="btn btn-cp-outline btn-sm w-100 py-2"
-                      onClick={() => handleDemoLogin('patient')}
-                      disabled={submitting}
-                    >
-                      <i className="bi bi-person-check text-info me-1" />
-                      Patient
-                    </button>
-                  </div>
-                </div>
-              </div>
+              
             </div>
           </div>
         </div>
