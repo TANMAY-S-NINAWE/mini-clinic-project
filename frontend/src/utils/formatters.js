@@ -9,14 +9,17 @@ export const formatDate = (dateStr) => {
   });
 };
 
+
 export const formatCurrency = (amount) => {
   const num = Number(amount || 0);
-  return new Intl.NumberFormat('en-US', {
+
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
     maximumFractionDigits: 0,
   }).format(num);
 };
+
 
 export const getInitials = (name = '') => {
   const parts = String(name)

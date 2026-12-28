@@ -62,13 +62,26 @@ const register = async (req, res) => {
     }
 };
 
+
 // Login
 const login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        const user = await User.findOne({ email });
+        // Check if email and password are provided
+        if (!email || !String(email).trim() || !password || !String(password).trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and password are required"
+            });
+        }
 
+        // Find user by email
+        const user = await User.findOne({
+            email: String(email).trim().toLowerCase()
+        });
+
+        // Verify email and password
         if (!user || !(await user.comparePassword(password))) {
             return res.status(401).json({
                 success: false,
@@ -76,9 +89,10 @@ const login = async (req, res) => {
             });
         }
 
+        // Generate authentication token
         const token = generateToken(user);
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             message: "Login successful",
             token,
@@ -86,7 +100,7 @@ const login = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
@@ -105,18 +119,19 @@ const getMe = async (req, res) => {
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             user: formatUser(user)
         });
 
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
+
 
 module.exports = {
     register,
